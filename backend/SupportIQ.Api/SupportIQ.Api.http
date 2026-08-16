@@ -1,0 +1,6 @@
+@SupportIQ.Api_HostAddress = http://localhost:5033
+
+GET {{SupportIQ.Api_HostAddress}}/weatherforecast/
+Accept: application/json
+
+###

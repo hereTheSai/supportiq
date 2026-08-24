@@ -1,4 +1,5 @@
 using Microsoft.EntityFrameworkCore;
+using Microsoft.OpenApi.Models;
 using Npgsql.EntityFrameworkCore.PostgreSQL;
 using SupportIQ.Api.Data;
 using SupportIQ.Api.Dtos;
@@ -47,7 +48,33 @@ builder.Services
 builder.Services.AddAuthorization();
 
 builder.Services.AddEndpointsApiExplorer();
-builder.Services.AddSwaggerGen();
+
+builder.Services.AddSwaggerGen(options =>
+{
+    options.AddSecurityDefinition("Bearer", new OpenApiSecurityScheme
+    {
+        Description = "JWT Authorization header using the Bearer scheme. Example: \"Authorization: Bearer {token}\"",
+        Name = "Authorization",
+        In = ParameterLocation.Header,
+        Type = SecuritySchemeType.Http,
+        Scheme = "bearer"
+    });
+
+    options.AddSecurityRequirement(new OpenApiSecurityRequirement
+    {
+        {
+            new OpenApiSecurityScheme
+            {
+                Reference = new OpenApiReference
+                {
+                    Type = ReferenceType.SecurityScheme,
+                    Id = "Bearer"
+                }
+            },
+            new string[] { }
+        }
+    });
+});
 
 // Add database context
 var connectionString = builder.Configuration.GetConnectionString("DefaultConnection")
@@ -142,6 +169,20 @@ app.MapGet("/api/users/me", (HttpContext context) =>
 })
 .RequireAuthorization()
 .WithName("GetCurrentUser")
+.WithOpenApi();
+app.MapGet("/api/admin/test", (HttpContext context) =>
+{
+    return Results.Ok(new
+    {
+        message = "You are authorized as Admin",
+        userId = context.User.FindFirstValue(ClaimTypes.NameIdentifier),
+        email = context.User.FindFirstValue(JwtRegisteredClaimNames.Email),
+        role = context.User.FindFirstValue(ClaimTypes.Role)
+    });
+})
+.RequireAuthorization(policy =>
+    policy.RequireRole("Admin"))
+.WithName("AdminTest")
 .WithOpenApi();
 
 app.Run();
